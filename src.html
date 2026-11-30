@@ -28,12 +28,18 @@ header .sp{flex:1}
 main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
 #stage{position:relative;min-height:0;overflow:hidden;background:#060408}
 #cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair}
-#log{position:absolute;left:10px;top:10px;max-width:min(520px,calc(100% - 20px));pointer-events:none;display:flex;flex-direction:column;gap:2px}
+#log{position:absolute;left:10px;top:10px;max-width:min(520px,calc(100% - 230px));pointer-events:none;display:flex;flex-direction:column;gap:2px}
 #log div{background:rgba(8,5,12,.72);padding:2px 8px;border-radius:4px;font-size:15px;width:fit-content;max-width:100%}
 #log .old{opacity:.55}
 .c-bad{color:#ff7b70}.c-good{color:#9be37a}.c-gold{color:var(--gold)}.c-info{color:#8fc4ff}.c-mag{color:#d9a2ff}.c-dim{color:var(--mute)}
 #tip{position:absolute;left:10px;bottom:10px;background:rgba(8,5,12,.8);padding:3px 10px;border-radius:4px;font-size:14px;color:var(--mute);pointer-events:none;max-width:calc(100% - 20px)}
 #tip:empty{display:none}
+#botbar{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:min(360px,calc(100% - 20px));pointer-events:none}
+#botbar button{pointer-events:auto;background:rgba(27,20,34,.88);border:2px solid var(--edge2);border-radius:6px;padding:3px 12px;min-height:36px;font-size:14px;white-space:nowrap}
+#botbar button:hover{border-color:var(--acc)}
+#bAuto[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b0d05;font-weight:600}
+#botWhy{flex-basis:100%;text-align:right;font-size:13px;color:#ffd2b8;background:rgba(8,5,12,.78);padding:2px 8px;border-radius:4px;width:fit-content;margin-left:auto}
+#botWhy:empty{display:none}
 #side{overflow:auto;border-left:2px solid var(--edge);background:var(--panel);padding:12px 14px 16px;display:flex;flex-direction:column;gap:12px}
 .who{display:flex;gap:10px;align-items:center}
 .who .tl{flex:none}
@@ -74,7 +80,7 @@ h2{font:700 13px/1 Silkscreen,monospace;color:var(--mute);margin:2px 0 0}
 .pad button:active,.tb button:active{background:var(--acc)}
 .tb{display:grid;gap:6px}
 .tb button{min-width:76px;min-height:46px;font-size:15px}
-@media (pointer:coarse){#touch{display:flex}#log{max-width:calc(100% - 20px)}#log div{font-size:14px}#log div:nth-last-child(n+4){display:none}#tip{display:none}}
+@media (pointer:coarse){#touch{display:flex}#log{max-width:calc(100% - 20px);top:84px}#log div{font-size:14px}#log div:nth-last-child(n+4){display:none}#tip{display:none}}
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(6,4,9,.55);z-index:20;overflow:auto}
 .card{width:min(760px,100%);background:rgba(27,20,34,.94);border:2px solid var(--edge2);border-radius:12px;padding:clamp(18px,3vw,30px);box-shadow:0 0 0 4px #0b080e;margin:auto}
 .card h1{font:700 clamp(40px,8vw,64px)/1 Silkscreen,monospace;color:var(--acc);margin:0 0 6px;letter-spacing:-.01em}
@@ -141,6 +147,7 @@ h2{font:700 13px/1 Silkscreen,monospace;color:var(--mute);margin:2px 0 0}
    <canvas id="cv"></canvas>
    <div id="log"></div>
    <div id="tip"></div>
+   <div id="botbar"><button id="bAuto" aria-pressed="false" title="Let the bot play (P)">Auto-play</button><button id="bSpd" hidden title="Bot speed">Normal</button><span id="botWhy"></span></div>
    <div id="touch">
     <div class="pad">
      <button data-d="-1,-1">↖</button><button data-d="0,-1">↑</button><button data-d="1,-1">↗</button>
@@ -186,6 +193,7 @@ h2{font:700 13px/1 Silkscreen,monospace;color:var(--mute);margin:2px 0 0}
    <input id="seed" autocomplete="off" spellcheck="false">
    <button class="go" id="bStart">Descend</button>
    <button class="go alt" id="bCont" hidden>Continue run</button>
+   <button class="go alt" id="bWatch">Watch the bot play</button>
   </div>
   <p class="credit">Item icons by Kyrise (<a href="https://kyrise.itch.io/kyrises-free-16x16-rpg-icon-pack">kyrise.itch.io</a>), CC BY 4.0. Tiles and characters by ufeff, CC0. <span id="best"></span></p>
  </div>
@@ -202,6 +210,7 @@ h2{font:700 13px/1 Silkscreen,monospace;color:var(--mute);margin:2px 0 0}
    <kbd>Space / .</kbd><span>Wait a turn. <kbd>R</kbd> rests until healed.</span>
    <kbd>&gt; / Enter</kbd><span>Take the stairs down.</span>
    <kbd>1–9</kbd><span>Use the item in that pack slot.</span>
+   <kbd>P</kbd><span>Turn auto-play on or off. Any other key takes back control.</span>
   </div>
   <p>Everything moves when you do. Potions and scrolls are unidentified until you try them, and their colours change every run. Keep eating: food runs out. Gold buys gear from Whiskers the merchant on floors 3, 6 and 9. Locked vaults need the key hidden on the same floor.</p>
   <button class="go" id="bHelpClose">Got it</button>
@@ -1055,6 +1064,7 @@ function draw(t){
  ctx.globalAlpha=1;
  if(banner){const p=(t-banner.t0)/2600;if(p>1)banner=null;else{const a=p<.15?p/.15:p>.7?(1-p)/.3:1;ctx.globalAlpha=a;ctx.textAlign='center';ctx.fillStyle='rgba(6,4,10,.6)';const bh=22*S;ctx.fillRect(0,cv.height*.3-bh*.6,cv.width,bh);ctx.font=`700 ${Math.round(9*S)}px Silkscreen,monospace`;ctx.fillStyle='#ff7a3d';ctx.fillText(banner.text,cv.width/2,cv.height*.3);ctx.font=`600 ${Math.round(5.5*S)}px 'Pixelify Sans',monospace`;ctx.fillStyle='#f3eadb';ctx.fillText(banner.sub,cv.width/2,cv.height*.3+7*S);ctx.globalAlpha=1}}
  stepTravel(t);
+ botTick(t);
  requestAnimationFrame(draw);
 }
 
@@ -1148,11 +1158,14 @@ function renderShop(){
 }
 const shopName=it=>it.k==='potion'?`Potion of ${POT[it.kind].n}`:it.k==='scroll'?`Scroll of ${SCR[it.kind].n}`:iname(it);
 const shopDesc=it=>it.k==='potion'?POT[it.kind].d:it.k==='scroll'?SCR[it.kind].d:idesc(it);
+function buyShop(i){
+ const s=L.shop[i];if(!s||P.gold<s.p)return false;if(P.inv.length>=20&&!(stackable(s.it)&&P.inv.find(o=>same(o,s.it)))){log('Your pack is full.','dim');return false}
+ P.gold-=s.p;if(s.it.k==='potion')G.ID.pot[s.it.kind]=1;if(s.it.k==='scroll')G.ID.scr[s.it.kind]=1;addItem(s.it,true);L.shop.splice(i,1);log(`You buy ${iname(s.it)}.`,'gold');sfx('coin');renderShop();uiAll();save();return true}
+function sellInv(i){const it=P.inv[i];if(!it)return;P.gold+=Math.round(it.val/2);P.inv.splice(i,1);log(`You sell ${iname(it)}.`,'gold');sfx('coin');renderShop();uiAll();save()}
 $('#ovShop').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.buy!=null){const s=L.shop[+b.dataset.buy];if(!s||P.gold<s.p)return;if(P.inv.length>=20&&!(stackable(s.it)&&P.inv.find(o=>same(o,s.it)))){log('Your pack is full.','dim');return}
-  P.gold-=s.p;if(s.it.k==='potion')G.ID.pot[s.it.kind]=1;if(s.it.k==='scroll')G.ID.scr[s.it.kind]=1;addItem(s.it,true);L.shop.splice(L.shop.indexOf(s),1);log(`You buy ${iname(s.it)}.`,'gold');sfx('coin');renderShop();uiAll();save()}
- if(b.dataset.sell!=null){const it=P.inv[+b.dataset.sell];if(!it)return;P.gold+=Math.round(it.val/2);P.inv.splice(+b.dataset.sell,1);log(`You sell ${iname(it)}.`,'gold');sfx('coin');renderShop();uiAll();save()}
+ if(b.dataset.buy!=null)buyShop(+b.dataset.buy);
+ if(b.dataset.sell!=null)sellInv(+b.dataset.sell);
 });
 $('#bShopClose').onclick=()=>hide('ovShop');
 
@@ -1186,7 +1199,9 @@ function stepTravel(t){
  if(P.x!==n[0]||P.y!==n[1]||P.hp<hp||visibleFoes().length>travel.foes){travel=null}
 }
 function clickTile(x,y){
- if(!G||G.over||busy()||modalOpen())return;
+ if(!G||G.over||modalOpen())return;
+ if(BOT.on){botSet(false);return}
+ if(busy())return;
  closePop();
  if(!inb(x,y))return;
  const m=monAt(x,y);
@@ -1229,9 +1244,12 @@ let lastKey=0;
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT'){if(e.key==='Enter')$('#bStart').click();return}
  if(e.key==='Escape'){if(!$('#pop').hidden){closePop();return}if(!$('#ovHelp').hidden){hide('ovHelp');return}if(!$('#ovShop').hidden){hide('ovShop');return}if(G&&G.tgt){G.tgt=null;log('You lower your weapon.','dim');uiAll();return}cancelTravel();return}
+ if(G&&G.over&&BOT.on&&(e.key==='p'||e.key==='P')){botSet(false);return}
  if(!G||modalOpen()||G.over)return;
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if(k==='p'){botSet(!BOT.on);return}
+ if(BOT.on){if(['Shift','Tab','Control','Alt','Meta'].includes(k))return;botSet(false)}
  const code=e.code.startsWith('Numpad')?e.code:null;
  const t=now();
  if(G.tgt){
@@ -1253,12 +1271,12 @@ document.addEventListener('keydown',e=>{
 $('#aWait').onclick=()=>wait();$('#aRest').onclick=()=>rest();$('#aFire').onclick=()=>startTarget();$('#aDown').onclick=()=>descend();
 $('#tRest').onclick=()=>rest();$('#tDown').onclick=()=>descend();
 $('#tFire').onclick=()=>{if(G&&G.tgt)fireAt(G.tgt.list[G.tgt.idx]);else startTarget()};
-document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('click',()=>{if(!G||G.over||modalOpen())return;cancelTravel();const[dx,dy]=b.dataset.d.split(',').map(Number);if(!dx&&!dy)wait();else{if(G.tgt){G.tgt.idx=(G.tgt.idx+1)%G.tgt.list.length;return}tryMove(dx,dy)}}));
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('click',()=>{if(!G||G.over||modalOpen())return;if(BOT.on)botSet(false);cancelTravel();const[dx,dy]=b.dataset.d.split(',').map(Number);if(!dx&&!dy)wait();else{if(G.tgt){G.tgt.idx=(G.tgt.idx+1)%G.tgt.list.length;return}tryMove(dx,dy)}}));
 $('#bHelp').onclick=()=>show('ovHelp');$('#bHelpClose').onclick=()=>hide('ovHelp');
 const setSoundLbl=()=>$('#bSound').textContent=`Sound: ${muted?'off':'on'}`;setSoundLbl();
 $('#bSound').onclick=()=>{muted=!muted;try{localStorage.setItem('delve-mute',muted?'1':'0')}catch(e){}setSoundLbl();if(!muted)sfx('pick')};
-$('#bNew').onclick=()=>{openTitle()};
-$('#bAgain').onclick=()=>{hide('ovEnd');openTitle(true)};
+$('#bNew').onclick=()=>{BOT.on=false;botUI();openTitle()};
+$('#bAgain').onclick=()=>{BOT.on=false;botUI();hide('ovEnd');openTitle(true)};
 $('#bSame').onclick=()=>{hide('ovEnd');newGame(G.cls,G.seed)};
 
 /* title */
@@ -1275,6 +1293,174 @@ function openTitle(fresh){
 }
 $('#bStart').onclick=()=>{const s=$('#seed').value.trim()||randSeed();sfx('stairs');newGame(chosen,s)};
 $('#bCont').onclick=()=>{try{if(restore(JSON.parse(localStorage.getItem('delve-save')))){hide('ovTitle');G.logDirty=1;log('You continue your descent.','info');uiAll()}}catch(e){clearSave();$('#bCont').hidden=true}};
+
+/* ---------- auto-play bot ---------- */
+const BOT={on:false,spd:1,last:0,why:'',idle:0,fd:0,ft:0,shopped:0,waits:0,ignore:new Set(),runs:0,wins:0,best:0,restartAt:0,cls:null};
+const BSPD=[['Slow',450],['Normal',200],['Fast',70],['Turbo',0]];
+const mname=m=>MD[m.t].n.toLowerCase().replace(/^the /,'');
+function bScore(it){
+ if(!it)return -1;const e=it.ench||0;
+ switch(it.slot){
+  case'weapon':{const d=it.dmg+e;
+   if(it.ranged==='bow')return P.cls==='ranger'&&P.inv.some(o=>o.k==='ammo')?d*1.7+6:d*.4;
+   if(it.ranged==='magic')return P.cls==='mage'?d*1.7+6:d*.5;
+   return d*(P.cls==='warrior'?1.5:1)}
+  case'off':return(it.def+e)*2;
+  case'head':return(it.def+e)*2+(it.mpb||0)*(P.cls==='mage'?.7:.15);
+  case'body':return(it.def+e)*2;
+  case'hands':return(it.atk+e)*2;
+  case'feet':return it.eva+e*2;
+  case'ring':return({might:2.2,ward:2,vigor:2.4}[it.fx])*it.mag;
+  case'neck':return({sight:.8,life:2.6,leech:1.6}[it.fx])*it.mag;
+ }
+ return 0;
+}
+const isUpgrade=it=>it.k==='equip'&&!(it.slot==='off'&&P.eq.weapon&&P.eq.weapon.two)&&bScore(it)>bScore(P.eq[it.slot])+(it.two&&P.eq.off?bScore(P.eq.off):0)+.01;
+const bPass=(x,y)=>{const i=ix(x,y);if(!L.seen[i])return false;const t=L.t[i];if(!(t===FLOOR||t===DOOR||t===ODOOR||t===STAIRS))return false;const o=objAt(x,y);if(o&&!(o.k==='trap'&&o.hidden))return false;const m=monAt(x,y);return !(m&&MD[m.t].friendly)};
+function dAdj(dm,x,y){if(cheb(P,{x,y})===1)return 1;let b=-1;for(const[dx,dy]of D8){if(!inb(x+dx,y+dy))continue;const v=dm[ix(x+dx,y+dy)];if(v>=0&&(b<0||v<b))b=v}return b<0?-1:b+1}
+function goTo(x,y,why){
+ BOT.why=why;
+ if(cheb(P,{x,y})===1){tryMove(x-P.x,y-P.y);return true}
+ const path=pathTo(x,y);if(!path||!path.length)return false;
+ const[nx,ny]=path[0];tryMove(nx-P.x,ny-P.y);return true;
+}
+function botUse(it,why){BOT.why=why;useItem(it);return true}
+function botDecide(){
+ if(BOT.fd!==G.depth){BOT.fd=G.depth;BOT.ft=G.turn;BOT.ignore.clear();BOT.waits=0}
+ const foes=visibleFoes();
+ const threats=foes.filter(m=>!MD[m.t].stat||cheb(m,P)<=1);
+ const awake=threats.filter(m=>m.awake);
+ const danger=awake.length>0,hpF=P.hp/P.st.hpMax;
+ const kPot=k=>P.inv.find(o=>o.k==='potion'&&o.kind===k&&G.ID.pot[k]);
+ const kScr=k=>P.inv.find(o=>o.k==='scroll'&&o.kind===k&&G.ID.scr[k]);
+ const boss=foes.find(m=>MD[m.t].boss);
+ /* 1. survive */
+ if((danger&&hpF<.4)||hpF<.25||(P.poison&&P.hp<=P.poison+2)){
+  if(kPot('heal'))return botUse(kPot('heal'),'drinking a healing potion');
+  if(danger&&hpF<.3){if(kScr('teleport'))return botUse(kScr('teleport'),'teleporting to safety');if(kScr('fear'))return botUse(kScr('fear'),'reading a scroll of fear')}
+  if(hpF<.3){const u=P.inv.find(o=>o.k==='potion'&&!G.ID.pot[o.kind]);if(u)return botUse(u,'gambling on an unknown potion')}
+ }
+ if(P.food<250){const f=P.inv.find(o=>o.k==='food');if(f)return botUse(f,'eating')}
+ /* 2. fight */
+ if(danger){
+  if((awake.length>=3||boss)&&kScr('fire'))return botUse(kScr('fire'),'casting a fireball');
+  if((boss||awake.some(m=>m.hp>20))&&kScr('bolt'))return botUse(kScr('bolt'),'calling down lightning');
+  if(!P.haste&&(boss||awake.length>=3)&&kPot('haste'))return botUse(kPot('haste'),'drinking haste');
+ }
+ if(threats.length){
+  const w=rangedWeapon();
+  const adj=threats.filter(m=>cheb(m,P)===1).sort((a,b)=>a.hp-b.hp);
+  const shoot=canFire(true)?threats.filter(m=>cheb(m,P)<=w.range&&clearShot(P,m)).sort((a,b)=>(a.hp-b.hp)||(cheb(a,P)-cheb(b,P))):[];
+  if(adj.length){
+   BOT.waits=0;
+   if(shoot.length&&P.cls!=='warrior'){const t=adj.find(m=>shoot.includes(m))||shoot[0];BOT.why=`shooting the ${mname(t)}`;fireAt(t);return true}
+   BOT.why=`fighting the ${mname(adj[0])}`;tryMove(adj[0].x-P.x,adj[0].y-P.y);return true;
+  }
+  if(shoot.length){const t=shoot[0];BOT.why=`shooting the ${mname(t)}`;fireAt(t);return true}
+  const t=threats.filter(m=>!MD[m.t].stat&&(m.awake||cheb(m,P)<=4)).sort((a,b)=>cheb(a,P)-cheb(b,P))[0];
+  if(t){
+   if(t.awake&&cheb(t,P)<=3&&!MD[t.t].ranged&&BOT.waits<3){BOT.waits++;BOT.why=`letting the ${mname(t)} come to you`;wait();return true}
+   if(goTo(t.x,t.y,`charging the ${mname(t)}`))return true;
+  }
+ }
+ /* 3. look after yourself while it's quiet */
+ if(!danger){
+  const up=P.inv.find(isUpgrade);if(up)return botUse(up,`equipping the ${iname(up,false).toLowerCase()}`);
+  for(const k of['might','vital'])if(kPot(k))return botUse(kPot(k),'drinking a potion of '+POT[k].n.toLowerCase());
+  if(P.cls==='mage'&&kPot('mana')&&P.mp<P.st.mpMax*.4)return botUse(kPot('mana'),'restoring mana');
+  const bk=P.inv.find(o=>o.k==='tome'||o.k==='book');if(bk)return botUse(bk,'reading '+iname(bk,false).toLowerCase());
+  if(P.eq.weapon&&kScr('enw'))return botUse(kScr('enw'),'enchanting the weapon');
+  if(kScr('ena')&&['body','head','off','feet','hands'].some(s=>P.eq[s]))return botUse(kScr('ena'),'enchanting armour');
+  const unknown=o=>(o.k==='potion'&&!G.ID.pot[o.kind])||(o.k==='scroll'&&!G.ID.scr[o.kind]);
+  if(kScr('ident')&&P.inv.some(unknown))return botUse(kScr('ident'),'identifying items');
+  if(!foes.length&&hpF>=.8){const u=P.inv.find(unknown);if(u)return botUse(u,`testing an unknown ${u.k}`)}
+  if(P.inv.length>=18&&!L.shop){const junk=P.inv.filter(o=>o.k==='equip'&&!isUpgrade(o)).sort((a,b)=>a.val-b.val)[0];if(junk){BOT.ignore.add(junk);BOT.why='dropping junk';dropItem(junk);return true}}
+  const needRest=hpF<.7||(P.cls==='mage'&&P.mp<P.st.mpMax*.5);
+  if(needRest&&!foes.some(m=>m.awake||cheb(m,P)<6)&&(P.food>200||P.inv.some(o=>o.k==='food'))){BOT.why='resting';rest();return true}
+ }
+ /* 4. objectives */
+ const dm=bfs(L,P.x,P.y,bPass);
+ const hurry=G.depth<10&&G.turn-BOT.ft>1400;
+ const cand=[];
+ if(hpF<.6&&!L.fdry)for(let i=0;i<MW*MH;i++)if(L.t[i]===FOUNT&&L.seen[i]){const d=dAdj(dm,i%MW,(i/MW)|0);if(d>0)cand.push([d-20,i%MW,(i/MW)|0,'drinking from the fountain'])}
+ for(const o of L.items){
+  if(!L.seen[ix(o.x,o.y)]||BOT.ignore.has(o.it))continue;
+  const it=o.it;
+  if(hurry&&it.k!=='heart')continue;
+  if(it.k==='equip'&&P.inv.length>=14&&!isUpgrade(it))continue;
+  if(P.inv.length>=20&&!(it.k==='gold'||it.k==='heart'||(stackable(it)&&P.inv.find(s=>same(s,it)))))continue;
+  const d=dm[ix(o.x,o.y)];if(d>0)cand.push([d,o.x,o.y,`picking up ${iname(it).toLowerCase()}`]);
+ }
+ if(!hurry){
+  for(const o of L.objs){if(!L.seen[ix(o.x,o.y)]||(o.k!=='chest'&&o.k!=='pot'))continue;const d=dAdj(dm,o.x,o.y);if(d>0)cand.push([d+(o.k==='pot'?4:0),o.x,o.y,o.k==='chest'?'opening a chest':'smashing a pot'])}
+  if(P.inv.some(o=>o.k==='key'))for(let i=0;i<MW*MH;i++)if(L.t[i]===LOCK&&L.seen[i]){const d=dAdj(dm,i%MW,(i/MW)|0);if(d>0)cand.push([d,i%MW,(i/MW)|0,'unlocking the vault'])}
+  const cat=L.shop&&BOT.shopped!==G.depth&&L.mons.find(m=>MD[m.t].friendly);
+  if(cat&&L.seen[ix(cat.x,cat.y)]&&P.gold>=30){const d=dAdj(dm,cat.x,cat.y);if(d>0)cand.push([d,cat.x,cat.y,'visiting Whiskers'])}
+ }
+ cand.sort((a,b)=>a[0]-b[0]);
+ for(const c of cand.slice(0,3))if(goTo(c[1],c[2],c[3]))return true;
+ const stairs=L.down&&L.seen[ix(L.down.x,L.down.y)];
+ const goStairs=()=>{
+  if(P.x===L.down.x&&P.y===L.down.y){BOT.why='taking the stairs down';descend();return true}
+  return goTo(L.down.x,L.down.y,'heading for the stairs');
+ };
+ if(hurry&&stairs&&goStairs())return true;
+ let best=null,bd=1e9;
+ for(let i=0;i<MW*MH;i++){const d=dm[i];if(d<=0||d>=bd)continue;const x=i%MW,y=(i/MW)|0;if(D8.some(([dx,dy])=>inb(x+dx,y+dy)&&!L.seen[ix(x+dx,y+dy)])){bd=d;best=[x,y]}}
+ if(best&&goTo(best[0],best[1],'exploring'))return true;
+ if(stairs&&goStairs())return true;
+ const lich=L.mons.find(m=>m.t==='lich');
+ if(lich&&goTo(lich.x,lich.y,'hunting the Lich King'))return true;
+ if(kScr('map'))return botUse(kScr('map'),'reading magic mapping');
+ BOT.why='searching';const d=pick(D8);tryMove(d[0],d[1]);return true;
+}
+function botShop(){
+ for(let i=P.inv.length-1;i>=0;i--){const it=P.inv[i];if(it.k==='equip'&&!isUpgrade(it)){BOT.why='selling spare gear';sellInv(i);return}}
+ const can=L.shop.map((s,i)=>({s,i})).filter(({s})=>P.gold>=s.p);
+ const up=can.filter(({s})=>isUpgrade(s.it)).sort((a,b)=>bScore(b.s.it)-bScore(a.s.it))[0];
+ const food=P.inv.filter(o=>o.k==='food').reduce((a,o)=>a+o.n,0);
+ const pickBuy=up||can.find(({s})=>s.it.k==='potion')||(food<3&&can.find(({s})=>s.it.k==='food'))||(P.cls==='ranger'&&can.find(({s})=>s.it.k==='ammo'))||can.find(({s})=>s.it.k==='scroll');
+ if(pickBuy&&buyShop(pickBuy.i)){BOT.why=`buying ${iname(pickBuy.s.it).toLowerCase()}`;return}
+ hide('ovShop');BOT.shopped=G.depth;BOT.why='leaving the shop';
+}
+function botAct(){
+ if(!$('#ovShop').hidden){botShop();botUI();return}
+ if(modalOpen()||!$('#pop').hidden&&closePop())return;
+ if(G.tgt)G.tgt=null;
+ const t0=G.turn;
+ botDecide();
+ if(G.turn===t0&&$('#ovShop').hidden){if(++BOT.idle>3){BOT.idle=0;const d=pick(D8);tryMove(d[0],d[1]);BOT.why='getting unstuck'}}else BOT.idle=0;
+ botUI();
+}
+function botTick(t){
+ if(!BOT.on||!G)return;
+ if(G.over){
+  if(!BOT.restartAt){BOT.runs++;if(G.over==='win')BOT.wins++;BOT.best=Math.max(BOT.best,G.depth);BOT.restartAt=t+5000;BOT.why=G.over==='win'?'won! starting a new run soon':'died. starting a new run soon';botUI()}
+  else if(t>BOT.restartAt){BOT.restartAt=0;hide('ovEnd');newGame(BOT.cls||G.cls,randSeed());BOT.fd=0;botUI()}
+  return;
+ }
+ if(!$('#ovTitle').hidden)return;
+ const delay=BSPD[BOT.spd][1];
+ if(t-BOT.last<delay)return;
+ for(let n=delay?1:4;n>0&&!busy()&&!G.over;n--){BOT.last=t;botAct()}
+}
+function botUI(){
+ const b=$('#bAuto');b.setAttribute('aria-pressed',BOT.on);b.textContent=BOT.on?'Auto-play: on':'Auto-play';
+ $('#bSpd').textContent=BSPD[BOT.spd][0];$('#bSpd').hidden=!BOT.on;
+ const tally=BOT.runs?` · runs ${BOT.runs}, wins ${BOT.wins}, deepest ${BOT.best}`:'';
+ $('#botWhy').textContent=BOT.on?`Bot: ${BOT.why||'thinking'}${tally}`:'';
+}
+function botSet(on){
+ if(on&&(!G||!$('#ovTitle').hidden))return;
+ BOT.on=on;BOT.restartAt=0;BOT.idle=0;
+ if(on){BOT.cls=G.cls;cancelTravel();log('Auto-play is on. Press P or any key to take over.','info');uiAll()}
+ else if(G&&!G.over){log('Auto-play off. You have control.','info');uiAll()}
+ botUI();
+}
+$('#bAuto').onclick=()=>botSet(!BOT.on);
+$('#bSpd').onclick=()=>{BOT.spd=(BOT.spd+1)%BSPD.length;botUI()};
+$('#bWatch').onclick=()=>{const s=$('#seed').value.trim()||randSeed();newGame(chosen,s);botSet(true)};
+botUI();
 
 /* boot */
 function demo(){

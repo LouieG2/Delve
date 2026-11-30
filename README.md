@@ -6,6 +6,10 @@ A turn-based roguelike that runs in the browser. Pick a Warrior, Mage or Ranger,
 
 Open `index.html` in a browser. It is a single self-contained file with the sprite sheets embedded.
 
+## Auto-play
+
+Click **Watch the bot play** on the title screen, or **Auto-play** on the map during a run, and a bot plays for you. It explores, fights, loots, identifies potions and scrolls, equips upgrades, shops with the merchant and heads for the stairs. The speed button cycles Slow, Normal, Fast and Turbo. When a run ends it starts a new one and keeps a tally of runs, wins and deepest floor.
+
 ## Controls
 
 | Key | Action |
@@ -18,6 +22,7 @@ Open `index.html` in a browser. It is a single self-contained file with the spri
 | R | Rest until healed |
 | > / Enter | Take the stairs down |
 | 1–9 | Use the item in that pack slot |
+| P | Turn auto-play on or off (any other key takes back control) |
 
 ## Editing
 
