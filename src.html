@@ -291,7 +291,7 @@ const MD={
  knight:{n:'Bone Knight',s:[4,2],tint:'#f2b53c',hp:30,atk:8,def:3,xp:22,spd:100,d:[7,10],w:7},
  wraith:{n:'Wraith',s:[4,0],tint:'#7fe0ff',alpha:.65,phase:1,hp:22,atk:7,def:0,xp:20,spd:100,d:[7,10],w:6},
  brood:{n:'Broodmother',s:[4,3],tint:'#e0304a',hp:26,atk:7,def:2,xp:20,spd:110,poison:.4,d:[7,10],w:5},
- lich:{n:'The Lich King',s:[4,2],tint:'#b46cff',scale:1.6,hp:150,atk:11,def:4,xp:250,spd:100,ranged:7,bolt:[1,14],summon:1,boss:1,d:[99,99],w:0},
+ lich:{n:'The Lich King',s:[4,2],tint:'#b46cff',scale:1.6,hp:260,atk:13,def:5,xp:250,spd:100,ranged:7,bolt:[1,14],summon:1,boss:1,d:[99,99],w:0},
  merchant:{n:'Whiskers the merchant',s:[0,4],friendly:1,hp:999,atk:0,def:0,xp:0,spd:0,d:[99,99],w:0}
 };
 
@@ -342,7 +342,7 @@ function mkGold(n){const ic=n<15?'coin_01a':n<40?'coin_02a':n<90?'coin_03d':n<16
 function mkGem(depth){const g=pick(GEMS);const v=Math.round((12+depth*9)*g[3]*(.7+R()*.8));return{k:'gold',icon:g[0]+pick(g[2].split('')),name:g[1],n:v,gem:1}}
 function randItem(depth,bonus=0){
  const t=wpick({potion:28,scroll:17,food:11,equip:30,ammo:5,book:3,tome:2,gem:4});
- if(t==='potion')return mkPotion(wpick(Object.fromEntries(Object.entries(POT).map(([k,v])=>[k,v.w]))));
+ if(t==='potion')return mkPotion(wpick(Object.fromEntries(Object.entries(POT).map(([k,v])=>[k,k==='heal'?Math.max(8,v.w-deep(depth)*HARD.heal):v.w]))));
  if(t==='scroll')return mkScroll(wpick(Object.fromEntries(Object.entries(SCR).map(([k,v])=>[k,v.w]))));
  if(t==='food')return mkFood();
  if(t==='ammo')return mkAmmo(ri(8,16));
@@ -525,7 +525,7 @@ function genLevel(depth){
  if(vault){const[cx,cy]=vault.chest;L0.objs.push({k:'chest',x:cx,y:cy,rich:1});const g=vault.cells.find(([x,y])=>x!==cx||y!==cy);if(g)L0.items.push({x:g[0],y:g[1],it:mkGold(ri(30,60)*depth)})}
  for(let c=ri(1,2)+(depth>5?1:0),a=0;c>0&&a<30;a++){const p=free(3,6,1);if(p&&placeBlocking({k:'chest',x:p.x,y:p.y}))c--}
  for(let c=ri(3,6),a=0;c>0&&a<40;a++){const p=free(2,5,1);if(p&&placeBlocking({k:'pot',x:p.x,y:p.y}))c--}
- if(depth<10&&R()<.45){const p=free(4,8,1);if(p)placeBlocking(p,true)}
+ if(depth<10&&R()<.45-deep(depth)*HARD.fount){const p=free(4,8,1);if(p)placeBlocking(p,true)}
  if(depth>=2)for(let c=ri(1,2+(depth/3|0));c>0;c--){const p=free(4);if(p)L0.objs.push({k:'trap',x:p.x,y:p.y,hidden:1})}
  for(let c=ri(3,5);c>0;c--){const p=free(1);if(p)L0.items.push({...p,it:randItem(depth)})}
  {const p=free(1);if(p)L0.items.push({...p,it:mkFood()})}
@@ -535,8 +535,9 @@ function genLevel(depth){
  if(F.shop){const p=free(5,8,1);if(p){L0.mons.push(mkMon('merchant',p.x,p.y,depth));L0.shop=genShop(depth)}}
  if(F.shrooms)for(let c=0;c<4;c++){const p=free(6);if(p)L0.mons.push(mkMon('shroom',p.x,p.y,depth))}
  const pool=Object.entries(MD).filter(([k,d])=>depth>=d.d[0]&&depth<=d.d[1]&&d.w);
- const nm=depth===10?3:4+Math.floor(depth*1.4);
- for(let c=0;c<nm;c++){const p=free(8);if(!p)continue;const type=depth===10?'skeleton':wpick(Object.fromEntries(pool.map(([k,d])=>[k,d.w])));L0.mons.push(mkMon(type,p.x,p.y,depth))}
+ const nm=depth===10?3:4+Math.floor(depth*1.4+deep(depth)*HARD.extra);
+ for(let c=0;c<nm;c++){const p=free(8);if(!p)continue;const type=depth===10?'skeleton':wpick(Object.fromEntries(pool.map(([k,d])=>[k,d.w])));L0.mons.push(mkMon(type,p.x,p.y,depth,eliteRoll(depth)));
+  if(depth>=6&&depth<10&&!MD[type].stat&&R()<HARD.pack){for(const[dx,dy]of shuffle(D8.slice()).slice(0,ri(1,2))){const x=p.x+dx,y=p.y+dy;if(L0.t[ix(x,y)]===FLOOR&&!L0.objs.some(o=>o.x===x&&o.y===y)&&!L0.mons.some(o=>o.x===x&&o.y===y))L0.mons.push(mkMon(type,x,y,depth))}}}
  if(depth===10){L0.mons.push(mkMon('lich',44,18,depth));L0.mons.push(mkMon('knight',42,15,depth),mkMon('knight',42,21,depth))}
  GR=saved;
  return L0;
@@ -549,11 +550,16 @@ function genShop(depth){
  items.push({it:mkScroll(pick(['enw','ena','map','teleport'])),p:45,known:1});
  return items;
 }
-function mkMon(t,x,y,depth){
- const d=MD[t],ex=Math.max(0,depth-d.d[0]);
- const hp=Math.round(d.hp*(1+ex*.12));
- return{t,x,y,rx:x,ry:y,hp,mhp:hp,atk:Math.round(d.atk*(1+ex*.07)),def:d.def,en:0,awake:0,face:'d',lost:0,fear:0,cd:0};
+/* difficulty below floor 4: every value grows with each floor past it */
+const HARD={hp:.25,atk:.22,elite:.1,eliteStep:.05,extra:1.5,pack:.35,wander:18,heal:4,fount:.05};
+const deep=d=>Math.max(0,d-4);
+function mkMon(t,x,y,depth,elite){
+ const d=MD[t],ex=Math.max(0,depth-d.d[0]),dp=d.friendly?0:deep(depth);
+ let hp=Math.round(d.hp*(1+ex*.12)*(1+dp*HARD.hp)),atk=Math.round(d.atk*(1+ex*.07)*(1+dp*HARD.atk)),def=d.def;
+ if(elite){hp=Math.round(hp*1.8);atk+=2;def+=1}
+ return{t,x,y,rx:x,ry:y,hp,mhp:hp,atk,def,en:0,awake:0,face:'d',lost:0,fear:0,cd:0,elite:elite?1:0};
 }
+const eliteRoll=depth=>depth>=5&&R()<HARD.elite+HARD.eliteStep*(depth-5);
 
 /* ---------- fov ---------- */
 function computeFOV(){
@@ -596,8 +602,8 @@ function calcStats(){
   if(it.eva)s.eva+=it.eva+e*2;
   if(it.fx==='might')s.atk+=it.mag;if(it.fx==='ward')s.def+=it.mag;if(it.fx==='vigor'){s.hpMax+=it.mag*6;s.regen+=it.mag}
   if(it.fx==='sight')s.sight+=it.mag;if(it.fx==='life')s.hpMax+=it.mag*10;if(it.fx==='leech')s.leech+=it.mag*2}
- if(P.cls==='ranger'&&s.rdmg)s.rdmg+=Math.floor(P.str/2);
- if(P.cls==='mage'&&s.rdmg)s.rdmg+=Math.floor(P.lvl/2);
+ if(P.cls==='ranger'&&s.rdmg)s.rdmg+=P.str;
+ if(P.cls==='mage'&&s.rdmg)s.rdmg+=Math.floor(P.lvl*.7);
  s.eva=Math.min(s.eva,45);
  P.st=s;P.hp=Math.min(P.hp,s.hpMax);P.mp=Math.min(P.mp,s.mpMax);
 }
@@ -605,7 +611,7 @@ const xpNext=()=>Math.round(14*P.lvl**1.55);
 function gainXp(n){
  P.xp+=n;
  while(P.xp>=xpNext()){P.xp-=xpNext();P.lvl++;
-  P.hpBase+=P.cls==='warrior'?7:5;P.mpBase+=P.cls==='mage'?3:1;
+  P.hpBase+=6;P.mpBase+=P.cls==='mage'?3:1;
   if(P.cls==='warrior'||P.lvl%2===0)P.str++;
   if(P.lvl%3===0)P.defBase++;
   calcStats();P.hp=Math.min(P.st.hpMax,P.hp+12);
@@ -728,7 +734,7 @@ function killMon(m,delay=0){
  log(`The ${d.n.toLowerCase().replace(/^the /,'')} dies.`,'good');sfx('kill');
  fx(m.x,m.y,3,14,350,delay);
  L.mons.splice(L.mons.indexOf(m),1);
- P.kills++;gainXp(d.xp);
+ P.kills++;gainXp(d.xp*(m.elite?2:1));
  if(P.st.leech){P.hp=Math.min(P.st.hpMax,P.hp+P.st.leech)}
  if(d.boss){L.items.push({x:m.x,y:m.y,it:{k:'heart',icon:'crystal_01b',name:'Heart of the Deep',n:1}});log('The Lich King crumbles to dust. Something glitters where he stood.','gold');L.mons.filter(o=>o.t==='skeleton').forEach(o=>{o.hp=0});L.mons=L.mons.filter(o=>o.hp>0);return}
  if(R()<.28){const it=R()<.45?mkGold(ri(3,9)*L.depth):randItem(L.depth);dropAt(m.x,m.y,it)}
@@ -747,8 +753,7 @@ function playerMelee(m){
 function monHitPlayer(m,ranged=false,delay=0){
  const d=MD[m.t],nm=d.n.toLowerCase().replace(/^the /,'');
  if(R()<P.st.eva/100+(ranged?.1:0)){log(`You dodge the ${nm}'s ${ranged?'bolt':'attack'}.`,'dim');floater(P.x,P.y,'dodge','#aaa',delay);return}
- let dmg=roll(m.atk)-P.st.def;
- if(dmg<=0)dmg=R()<.5?1:0;
+ let dmg=Math.max(1,Math.round(roll(m.atk)*12/(12+P.st.def)));
  if(!dmg){log(`Your armour turns the ${nm}'s blow.`,'dim');floater(P.x,P.y,'0','#aaa',delay);return}
  log(`The ${nm} ${ranged?'blasts':'hits'} you for ${dmg}.`,'bad');
  hurtPlayer(dmg,`killed by ${d.boss?'the Lich King':'a '+nm}`,delay);
@@ -866,10 +871,11 @@ function endTurn(silent){
  if(P.haste>0){P.haste--;if(!P.haste)log('You slow back down.','dim')}
  if(P.conf>0){P.conf--;if(!P.conf)log('Your head clears.','dim')}
  if(!G.over)monstersAct();
- if(!G.over&&G.depth<10&&G.turn%170===0)spawnWanderer();
+ if(!G.over&&G.depth<10&&G.turn%Math.max(70,170-deep(G.depth)*HARD.wander)===0)spawnWanderer();
  computeFOV();
  for(const o of L.objs)if(o.k==='trap'&&o.hidden&&cheb(o,P)<=1&&R()<(P.cls==='ranger'?.4:.15)){o.hidden=0;log('You spot a spike trap.','info')}
  for(const m of L.mons)if(!m.seen&&L.vis[ix(m.x,m.y)]&&MD[m.t].boss){m.seen=1;log('The Lich King rises from his throne!','bad');sfx('boom')}
+ for(const m of L.mons)if(!m.seen&&m.elite&&L.vis[ix(m.x,m.y)]){m.seen=1;log(`An elite ${MD[m.t].n.toLowerCase()} glows with menace.`,'bad')}
  if(!silent)uiAll();
  if(G.turn%5===0)save();
 }
@@ -894,8 +900,8 @@ function monAct(m,d,dist){
  if(adj){faceTo(m,P.x-m.x,P.y-m.y);m.bx=Math.sign(P.x-m.x);m.by=Math.sign(P.y-m.y);m.bt=now();monHitPlayer(m);return}
  if(d.stat)return;
  if(d.summon&&vis&&--m.cd<=0){
-  m.cd=8;const n=L.mons.filter(o=>o.t==='skeleton').length;
-  if(n<4){let c=0;for(const[dx,dy]of shuffle(D8.slice())){if(c>=2)break;const x=m.x+dx,y=m.y+dy;if(freeFor(m,x,y,{})){const s=mkMon('skeleton',x,y,10);s.awake=1;L.mons.push(s);fx(x,y,3,14,400);c++}}if(c){log('The Lich King raises the dead!','bad');sfx('magic');return}}}
+  m.cd=6;const n=L.mons.filter(o=>o.t==='skeleton').length;
+  if(n<5){let c=0;for(const[dx,dy]of shuffle(D8.slice())){if(c>=2)break;const x=m.x+dx,y=m.y+dy;if(freeFor(m,x,y,{})){const s=mkMon('skeleton',x,y,10);s.awake=1;L.mons.push(s);fx(x,y,3,14,400);c++}}if(c){log('The Lich King raises the dead!','bad');sfx('magic');return}}}
  if(d.ranged&&vis&&cheb(m,P)<=d.ranged&&clearShot(m,P)&&R()<.55){
   faceTo(m,P.x-m.x,P.y-m.y);const dur=proj(m.x,m.y,P.x,P.y,{tile:d.bolt});sfx('magic');monHitPlayer(m,true,dur);return}
  let best=null;
@@ -907,7 +913,7 @@ function wander(m,d){const[dx,dy]=pick(D8);if(freeFor(m,m.x+dx,m.y+dy,d)){faceTo
 function spawnWanderer(){
  const pool=Object.entries(MD).filter(([k,d])=>G.depth>=d.d[0]&&G.depth<=d.d[1]&&d.w&&!d.stat);
  for(let a=0;a<200;a++){const i=ri(0,MW*MH-1),x=i%MW,y=(i/MW)|0;if(L.t[i]!==FLOOR||L.vis[i]||monAt(x,y)||objAt(x,y)||Math.abs(x-P.x)+Math.abs(y-P.y)<14)continue;
-  L.mons.push(mkMon(wpick(Object.fromEntries(pool.map(([k,d])=>[k,d.w]))),x,y,G.depth));return}
+  L.mons.push(mkMon(wpick(Object.fromEntries(pool.map(([k,d])=>[k,d.w]))),x,y,G.depth,eliteRoll(G.depth)));return}
 }
 
 /* ---------- end states ---------- */
@@ -1007,6 +1013,7 @@ function drawMon(m,t){
  const bob=d.stat?Math.sin(t/300+m.x)*0.7:0;
  const px=m.rx*16+ox,py=m.ry*16+oy+bob;
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(m.rx*16+8,m.ry*16+14.5,d.scale?8:5,1.8,0,0,7);ctx.fill();
+ if(m.elite){const a=.35+Math.sin(t/180)*.15;ctx.fillStyle=`rgba(255,150,40,${a})`;ctx.beginPath();ctx.ellipse(m.rx*16+8,m.ry*16+13.5,7.5,3,0,0,7);ctx.fill()}
  const o={flip,alpha:d.alpha,scale:d.scale,tint:d.tint};
  if(m.flash&&t>=m.flash&&t-m.flash<140){o.tint='#ffffff';o.ta=.85}
  spr(imgT,sx,sy,px,py,o);
@@ -1230,7 +1237,7 @@ function describe(x,y){
  const i=ix(x,y),v=L.vis[i];
  if(x===P.x&&y===P.y)return'You.';
  const m=v&&monAt(x,y);
- if(m){const d=MD[m.t];return d.friendly?`${d.n}. Walk into the cat to trade.`:`${d.n}: ${m.hp}/${m.mhp} health${m.awake?'':', unaware of you'}${d.ranged?', casts bolts':''}${d.poison?', poisonous':''}${d.phase?', passes through walls':''}${d.stat?', rooted in place':''}.`}
+ if(m){const d=MD[m.t];return d.friendly?`${d.n}. Walk into the cat to trade.`:`${m.elite?'Elite ':''}${d.n}: ${m.hp}/${m.mhp} health${m.awake?'':', unaware of you'}${d.ranged?', casts bolts':''}${d.poison?', poisonous':''}${d.phase?', passes through walls':''}${d.stat?', rooted in place':''}.`}
  const its=v?L.items.filter(o=>o.x===x&&o.y===y):[];
  if(its.length)return its.map(o=>iname(o.it)).join(', ')+'.';
  const o=objAt(x,y);
@@ -1297,7 +1304,7 @@ $('#bCont').onclick=()=>{try{if(restore(JSON.parse(localStorage.getItem('delve-s
 /* ---------- auto-play bot ---------- */
 const BOT={on:false,spd:1,last:0,why:'',idle:0,fd:0,ft:0,shopped:0,waits:0,ignore:new Set(),runs:0,wins:0,best:0,restartAt:0,cls:null};
 const BSPD=[['Slow',450],['Normal',200],['Fast',70],['Turbo',0]];
-const mname=m=>MD[m.t].n.toLowerCase().replace(/^the /,'');
+const mname=m=>(m.elite?'elite ':'')+MD[m.t].n.toLowerCase().replace(/^the /,'');
 function bScore(it){
  if(!it)return -1;const e=it.ench||0;
  switch(it.slot){
